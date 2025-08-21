@@ -1,0 +1,263 @@
+import { useMemo, useState } from "react";
+
+// Single-file React component (TailwindCSS for styles).
+// Purpose: A tidy tool to view, personalize, and copy your SMS outreach sequences.
+
+export default function App() {
+  const [customerName, setCustomerName] = useState("Hamza");
+  const [agentName, setAgentName] = useState("James");
+  const [company, setCompany] = useState("Homeaglow");
+  const [landingUrl, setLandingUrl] = useState("Homeaglow.com/deal");
+  const [replyKeyword, setReplyKeyword] = useState("GETCLEAN");
+  const [voucherLine, setVoucherLine] = useState(
+    "\n\uD83E\uDDF9 $9 for 2 hrs\n\uD83E\uDDF9 $19 for 3 hrs\n\uD83E\uDDF9 $39 for 4 hrs\n\uD83E\uDDF9 $79 for 6 hrs\n"
+  );
+
+  // Helper: apply simple mustache-style replacements
+  const fill = (s) =>
+    s
+      .replaceAll("{{name}}", customerName)
+      .replaceAll("{{agent}}", agentName)
+      .replaceAll("{{company}}", company)
+      .replaceAll("{{url}}", landingUrl)
+      .replaceAll("{{keyword}}", replyKeyword)
+      .replaceAll("{{vouchers}}", voucherLine.trim());
+
+  // TEMPLATES (kept faithful to user copy; light typo fixes only)
+  const templates = useMemo(
+    () => [
+      {
+        key: "seq1",
+        label: "Sequence 1",
+        text: `Hi {{name}}! {{agent}} from {{company}} here — saw you checked out our cleaning deals at {{url}}.\n\nWe're offering new customer vouchers this week only:\n{{vouchers}}\nThese are for folks ready to book their first clean and looking for a regular go-to cleaner.\n\nIf that’s you, reply {{keyword}} — I’ll call to find the best time for you.\n\n— {{agent}}, Sales Manager\n(Serious about getting cleaned this week? Let’s make it happen.)`,
+      },
+      {
+        key: "seq2",
+        label: "Sequence 2",
+        text: `Hey {{name}} — {{agent}} again from {{company}} 👋\n\nStill holding your $9 cleaning voucher — it’s designed for customers ready to book now or looking for ongoing help.\n\nIf you're not quite ready, no problem — but if you want a pro cleaner this week, reply {{keyword}} and I’ll get you set up fast.\n\n— {{agent}}\n(Only a few of these discount slots left.)`,
+      },
+      {
+        key: "seq3",
+        label: "Sequence 3",
+        text: `Heads up {{name}} — this will be short.`,
+      },
+      {
+        key: "seq4",
+        label: "Sequence 4",
+        text: `Last chance, {{name}}!\n\nI’ve held your $9 voucher but it expires tonight. This is only for customers ready to get their home cleaned — not just price shopping.\n\nText {{keyword}} and I’ll call you to schedule. Want to pass? Just reply STOP.\n\n— {{agent}}\n(No pressure — just trying to help those ready to book.)`,
+      },
+      {
+        key: "recycled",
+        label: "Recycled Leads",
+        text: `Good morning {{name}}, this is {{agent}} from {{company}}. I found your cleaning inquiry or a free quote and before I close your file, I wanted to check if you’ve given up on scheduling a cleaning professional — or did something come up?\n\nWhether you need a one-time clean or regular service, our pros handle:\n• Kitchens, bathrooms, living areas, bedrooms, and hallways – dusting, mopping, sanitizing, trash removal\n• Extras at no extra charge – laundry, window dusting, fridge/oven cleaning, baseboards, organizing (with enough booked time)\n• All supplies included, or you can provide your own\n\nWe’ve only got 1–2 slots left this week for the $9 cleaning offer. If you’re serious about booking, reply {{keyword}} now.\n\nIf you're just browsing — all good. Just let me know so I can open the spot for someone else.\n\n— {{agent}}, {{company}}`,
+      },
+    ],
+    [customerName, agentName, company, landingUrl, replyKeyword, voucherLine]
+  );
+
+  const [activeKey, setActiveKey] = useState(templates[0].key);
+
+  const active = templates.find((t) => t.key === activeKey)!;
+  const activeText = fill(active.text);
+
+  const copy = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(`Copied “${active.label}” to clipboard`);
+    } catch (e) {
+      alert("Copy failed. Your browser blocked clipboard access.");
+    }
+  };
+
+  const copyPlain = () => {
+    // Remove emojis and smart punctuation if desired
+    const noEmoji = activeText.replace(/[\p{Emoji}\uFE0F]/gu, "");
+    const straight = noEmoji
+      .replaceAll("“", '"')
+      .replaceAll("”", '"')
+      .replaceAll("’", "'")
+      .replaceAll("—", "-");
+    copy(straight);
+  };
+
+  const [toasts, setToasts] = useState([]);
+  const toast = (msg) => {
+    const id = Math.random().toString(36).slice(2);
+    setToasts((t) => [...t, { id, msg }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 1800);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Header */}
+      <header className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">SMS Outreach – Copy & Paste</h1>
+          <div className="text-xs sm:text-sm text-slate-500">Built for fast personalization + clean copy</div>
+        </div>
+      </header>
+
+      {/* Main */}
+      <main className="max-w-6xl mx-auto p-4 grid lg:grid-cols-3 gap-4">
+        {/* Personalization Panel */}
+        <section className="lg:col-span-1">
+          <Card title="Personalize">
+            <Field label="Customer name">
+              <input
+                className="input"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Agent name">
+                <input
+                  className="input"
+                  value={agentName}
+                  onChange={(e) => setAgentName(e.target.value)}
+                />
+              </Field>
+              <Field label="Company">
+                <input
+                  className="input"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label="Landing URL">
+              <input
+                className="input"
+                value={landingUrl}
+                onChange={(e) => setLandingUrl(e.target.value)}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Reply keyword">
+                <input
+                  className="input"
+                  value={replyKeyword}
+                  onChange={(e) => setReplyKeyword(e.target.value)}
+                />
+              </Field>
+              <Field label="Voucher lines (editable)">
+                <textarea
+                  className="input h-28"
+                  value={voucherLine}
+                  onChange={(e) => setVoucherLine(e.target.value)}
+                />
+              </Field>
+            </div>
+          </Card>
+
+          <Card title="Sequences">
+            <div className="flex flex-wrap gap-2">
+              {templates.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setActiveKey(t.key)}
+                  className={
+                    "btn" +
+                    (t.key === activeKey
+                      ? " btn-primary"
+                      : " btn-ghost")
+                  }
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </Card>
+        </section>
+
+        {/* Preview & Copy */}
+        <section className="lg:col-span-2">
+          <Card
+            title={`Preview – ${templates.find((t) => t.key === activeKey)?.label}`}
+            subtitle="Edit fields on the left. Then copy exactly what's below."
+          >
+            <div className="relative">
+              <textarea
+                className="w-full h-[420px] whitespace-pre-wrap leading-relaxed rounded-2xl border border-slate-300 bg-white p-4 focus:outline-none focus:ring-2 focus:ring-slate-400"
+                readOnly
+                value={activeText}
+              />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button className="btn btn-primary" onClick={() => copy(activeText)}>
+                  Copy with emojis
+                </button>
+                <button className="btn" onClick={copyPlain}>
+                  Copy plain text
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Notes & Tips">
+            <ul className="list-disc ml-5 space-y-2 text-sm text-slate-600">
+              <li>Use the <b>Reply keyword</b> field to change {{""}}{replyKeyword} if your campaign requires another keyword.</li>
+              <li>"Copy plain text" removes emojis and smart punctuation for strict SMS gateways.</li>
+              <li>Sequence 3 is intentionally short per your script — add more lines if you want, or keep it punchy.</li>
+            </ul>
+          </Card>
+        </section>
+      </main>
+
+      {/* Toasts */}
+      <div className="fixed bottom-4 right-4 flex flex-col gap-2">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className="rounded-2xl px-4 py-3 bg-slate-900 text-white shadow-lg text-sm"
+          >
+            {t.msg}
+          </div>
+        ))}
+      </div>
+
+      {/* Footer */}
+      <footer className="py-8 text-center text-xs text-slate-500">
+        © {new Date().getFullYear()} SMS Outreach Helper — for quick copy & paste
+      </footer>
+    </div>
+  );
+}
+
+function Card({ title, subtitle, children }) {
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 mb-4">
+      <div className="mb-3">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <label className="block mb-3">
+      <div className="text-xs font-medium text-slate-600 mb-1">{label}</div>
+      {children}
+    </label>
+  );
+}
+
+// Tailwind utility button styles (local)
+const btn = `inline-flex items-center justify-center h-10 px-4 rounded-2xl border text-sm transition`;
+const styles = `
+.btn { ${btn}; border-color: rgb(203 213 225); background: white; color: rgb(30 41 59);}
+.btn:hover { box-shadow: 0 2px 8px rgba(0,0,0,.06);} 
+.btn-primary { background: rgb(15 23 42); color: white; border-color: rgb(15 23 42);} 
+.btn-ghost { background: transparent; }
+.input { width: 100%; border: 1px solid rgb(203 213 225); background: white; padding: .55rem .8rem; border-radius: 1rem; }
+.input:focus { outline: none; box-shadow: 0 0 0 2px rgb(148 163 184); }
+`;
+
+if (typeof document !== 'undefined' && !document.getElementById('inline-styles')) {
+  const style = document.createElement('style');
+  style.id = 'inline-styles';
+  style.innerHTML = styles;
+  document.head.appendChild(style);
+}
